@@ -446,7 +446,7 @@ class HubClient:
         """Hub 投票通过后在本机执行 stop。"""
         try:
             from .handlers import _run_server_console_command
-            _run_server_console_command("stop")
+            _run_server_console_command("stop", bypass_validation=True)
             self.logger.info("重启投票已通过，正在执行 stop 命令")
         except Exception as e:
             self.logger.error(f"执行 stop 失败: {e}")

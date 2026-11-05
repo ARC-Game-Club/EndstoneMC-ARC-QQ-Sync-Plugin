@@ -363,8 +363,30 @@ def _resolve_target(input_str: str):
     return None, None
 
 
-def _run_server_console_command(command_to_execute: str) -> str:
-    """在服务器主线程执行控制台命令，返回发往QQ群的回复文本。"""
+def _validate_command_via_ai_helper(level: str, command: str) -> tuple:
+    """借 AI-Helper 的指令池校验命令（统一权限池单一来源）。
+
+    AI-Helper 未安装/版本过旧时放行并保持原行为（调用方据此决定是否提示）。
+    返回 (ok, reason)。
+    """
+    try:
+        helper = _plugin_instance.server.plugin_manager.get_plugin("arc_ai_helper")
+    except Exception:
+        helper = None
+    api = getattr(helper, "api_validate_command", None) if helper is not None else None
+    if api is None:
+        return True, ""
+    try:
+        return api(level, command)
+    except Exception:
+        return True, ""
+
+
+def _run_server_console_command(command_to_execute: str, bypass_validation: bool = False) -> str:
+    """在服务器主线程执行控制台命令，返回发往QQ群的回复文本。
+
+    bypass_validation：跳过指令池校验（仅重启投票等自带授权流程的内部路径使用）。
+    """
     command_to_execute = html.unescape(command_to_execute.strip())
     if not command_to_execute:
         return "❌ 命令为空"
@@ -461,7 +483,7 @@ async def _handle_restart_vote_local(ws, user_id: int, group_id: int) -> str:
             f"✅ [{vote_state.server_name}] 重启投票已通过！服务器即将关闭…",
         )
         vote_mgr.clear_vote(vote_state.server_id)
-        _run_server_console_command("stop")
+        _run_server_console_command("stop", bypass_validation=True)
 
     active = vote_mgr.get_vote(server_id)
     if active:
@@ -731,7 +753,7 @@ async def _handle_group_command(
                             else:
                                 reply = "❌ 绑定失败，请稍后重试或联系管理员"
         
-        # /cmd — 群管理员或插件配置管理员
+        # /cmd — 群管理员或插件配置管理员（执行前过统一指令池校验）
         elif cmd == "cmd":
             if not can_use_cmd:
                 reply = "❌ 该命令仅限群主/群管理员或插件配置管理员使用"
@@ -742,7 +764,14 @@ async def _handle_group_command(
                     "💡 例如：/cmd say hello、/cmd stop、/cmd 2 list"
                 )
             else:
-                reply = _run_server_console_command(" ".join(args))
+                command_line = " ".join(args)
+                # 档位映射：插件配置管理员→代理服主（服主信任）；群主/群管→管理员
+                level = "proxy_owner" if is_config_admin else "admin"
+                ok, reason = _validate_command_via_ai_helper(level, command_line)
+                if not ok:
+                    reply = f"❌ 指令被拒绝（超出{'代理服主' if level == 'proxy_owner' else '管理员'}指令池）：{reason}"
+                else:
+                    reply = _run_server_console_command(command_line)
 
         # === 插件配置管理员命令 ===
         elif is_config_admin:
