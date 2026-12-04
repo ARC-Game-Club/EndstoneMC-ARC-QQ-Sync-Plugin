@@ -345,6 +345,35 @@ class ArcQQSyncAstrbot(Plugin):
 
         return self._send_text_to_qq(formatted)
 
+    def _looks_like_ai_player(self, raw_player_name: str, xuid: str = "") -> bool:
+        """判断事件是否来自 AI 玩家（弧光假人）。
+
+        假人身份是 16 位、9 开头的合成 xuid（真人 xuid 不长这样）。
+        调用方已带 xuid（假人插件直调 join/chat 的链路）就直接判；
+        没带 xuid 的（如走标准 PlayerQuitEvent 的假人退服）就查假人
+        插件的身份注册表。假人插件不在、名字未登记都按真人处理。
+
+        :param raw_player_name: 裸玩家名（无头衔）
+        :param xuid: 调用方携带的 xuid，可为空
+        :return: 是否 AI 玩家事件
+        """
+        xuid = str(xuid or "").strip()
+        if not xuid:
+            try:
+                fake = self.server.plugin_manager.get_plugin("arc_fake_player")
+            except Exception:
+                return False
+            fn = getattr(fake, "api_identities", None) if fake else None
+            if not callable(fn):
+                return False
+            try:
+                entries = (fn() or {}).get("identities") or {}
+                entry = entries.get(str(raw_player_name or "").strip()) or {}
+                xuid = str(entry.get("xuid") or "").strip()
+            except Exception:
+                return False
+        return len(xuid) == 16 and xuid.isdigit() and xuid.startswith("9")
+
     def _send_structured_game_event(
         self,
         event_type: str,
@@ -386,6 +415,7 @@ class ArcQQSyncAstrbot(Plugin):
             kwargs = {
                 "session_count": session_count,
                 "playtime_str": playtime_str,
+                "is_ai": self._looks_like_ai_player(raw_player_name, xuid),
             }
             if source_server_name:
                 kwargs["source_server_name"] = source_server_name

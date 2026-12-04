@@ -543,11 +543,14 @@ class HubClient:
     async def send_game_event(self, event: str, player: str = "", message: str = "",
                                session_count=None, playtime_str: str = "",
                                source_server_name: str = None,
-                               raw_player_name: str = ""):
+                               raw_player_name: str = "",
+                               is_ai: bool = False):
         """发送游戏事件到 Hub。
 
         :param source_server_name: 可选；代发时覆盖 payload 中的 server_name。
         :param raw_player_name: 可选；裸玩家名（无头衔），供中枢绑定/处罚。
+        :param is_ai: 可选；AI 玩家（假人）事件为 True，中枢据此按
+                      ai_* 消息类别独立分群转发。
         """
         if not self.ws:
             self.logger.warning("Hub 未连接，无法发送事件")
@@ -566,6 +569,8 @@ class HubClient:
             payload["playtime_str"] = playtime_str
         if raw_player_name:
             payload["raw_player_name"] = str(raw_player_name).strip()
+        if is_ai:
+            payload["is_ai"] = True
 
         try:
             await self.ws.send(json.dumps(payload))
