@@ -112,10 +112,15 @@ class EventHandlers:
             if message.startswith("/"):
                 return
 
+            # 签到式发言（含"签到/打卡/签个到"的聊天）打上 checkin 标记，
+            # 中枢按 checkin 类别独立分群转发；其余聊天按 chat 走。
+            checkin = any(k in message for k in ("签到", "打卡", "签个到"))
+
             # ARCCore cancels PlayerChatEvent to rebroadcast styled chat; still
             # forward to QQ here.
             display_name = self._resolve_display_name(player)
-            self.plugin.api_send_event("chat", display_name, player.name, message)
+            self.plugin.api_send_event("chat", display_name, player.name, message,
+                                       checkin=checkin)
 
         except Exception as e:
             self.logger.error(f"处理玩家聊天事件失败: {e}")

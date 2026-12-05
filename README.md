@@ -151,6 +151,7 @@ AstrBot 中枢侧需配置：`ws_port=19136`、`target_groups`、`admins`、`syn
 
 ## 更新日志
 
+- **1.2.2**：`game_event` 载荷新增 `checkin` 标记——签到消息（假人签到公告/顺嘴签到、真人聊天里含「签到/打卡/签个到」的发言）在中枢归入 `checkin` / `ai_checkin` 独立类别，AI 签到可整类关闭。需中枢 ≥ 1.9.7、Fake-Player ≥ 4.4.36（假人侧打标）；旧版兼容，无标记按原类别走。
 - **1.2.1**：`game_event` 载荷新增 `is_ai` 标记，AI 玩家（假人）事件据此在中枢归入 `ai_chat` / `ai_join` / `ai_quit` / `ai_death` 独立类别，供各群单独开关。判据：调用方携带的合成 xuid（16 位、9 开头），或经 `arc_fake_player` 身份注册表按名核对；旧中枢忽略该字段，行为不变。需中枢 ≥ 1.9.6。
 - **1.0.8**：`command_forward` 携带 `request_id` 时改为单条 `command_result` 汇总回传全部回复，供中枢把多子服 `/mc list` 等输出合并成一条 QQ 消息；无 `request_id` 时保持逐条 `api_send` 兼容旧中枢。需中枢 ≥ 1.7.14。
 - **1.0.7**：进退服 QQ 播报延迟到 40 tick，并清除时长缓存，等待 ARCCore 向主服上报后再展示次数/时长。

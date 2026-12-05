@@ -340,6 +340,7 @@ class ArcQQSyncAstrbot(Plugin):
         if self._send_structured_game_event(
             event_type, display_name, raw_player_name, message,
             source_server_name=server_label, xuid=xuid,
+            checkin=checkin,
         ):
             return True
 
@@ -382,6 +383,7 @@ class ArcQQSyncAstrbot(Plugin):
         message: str,
         source_server_name: str = None,
         xuid: str = "",
+        checkin: bool = False,
     ) -> bool:
         """
         通过消息中心客户端发送 type=game_event。
@@ -416,6 +418,7 @@ class ArcQQSyncAstrbot(Plugin):
                 "session_count": session_count,
                 "playtime_str": playtime_str,
                 "is_ai": self._looks_like_ai_player(raw_player_name, xuid),
+                "checkin": bool(checkin),
             }
             if source_server_name:
                 kwargs["source_server_name"] = source_server_name

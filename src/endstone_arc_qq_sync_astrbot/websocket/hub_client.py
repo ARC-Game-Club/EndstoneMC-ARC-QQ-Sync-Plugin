@@ -544,13 +544,16 @@ class HubClient:
                                session_count=None, playtime_str: str = "",
                                source_server_name: str = None,
                                raw_player_name: str = "",
-                               is_ai: bool = False):
+                               is_ai: bool = False,
+                               checkin: bool = False):
         """发送游戏事件到 Hub。
 
         :param source_server_name: 可选；代发时覆盖 payload 中的 server_name。
         :param raw_player_name: 可选；裸玩家名（无头衔），供中枢绑定/处罚。
         :param is_ai: 可选；AI 玩家（假人）事件为 True，中枢据此按
                       ai_* 消息类别独立分群转发。
+        :param checkin: 可选；签到消息（假人签到公告/顺嘴签到、真人聊天里的
+                        签到/打卡）为 True，中枢按 checkin / ai_checkin 类别路由。
         """
         if not self.ws:
             self.logger.warning("Hub 未连接，无法发送事件")
@@ -571,6 +574,8 @@ class HubClient:
             payload["raw_player_name"] = str(raw_player_name).strip()
         if is_ai:
             payload["is_ai"] = True
+        if checkin:
+            payload["checkin"] = True
 
         try:
             await self.ws.send(json.dumps(payload))
